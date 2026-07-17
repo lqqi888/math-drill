@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🌟 口算天天练</title>
+<style>
+  :root {
+    --bg: #fff8f0; --card: #ffffff; --primary: #ff6b6b;
+    --secondary: #4ecdc4; --text: #2d3436;
+    --correct: #00b894; --wrong: #e17055; --border: #f0e5d8;
+    --shadow: 0 4px 20px rgba(0,0,0,0.06);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; justify-content: center;
+    align-items: flex-start; padding: 16px;
+  }
+  .container { max-width: 500px; width: 100%; }
+
+  .header {
+    background: var(--card); border-radius: 20px; padding: 20px 24px;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header h1 { font-size: 24px; color: var(--primary); }
+  .stats { display: flex; gap: 12px; }
+  .stat {
+    text-align: center; background: #fff5f5; border-radius: 12px;
+    padding: 8px 14px; min-width: 60px;
+  }
+  .stat .number { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .stat .label { font-size: 11px; color: #999; }
+  .stat.streak { background: #f0fffe; }
+  .stat.streak .number { color: var(--secondary); }
+
+  .timer-bar {
+    background: var(--card); border-radius: 16px; padding: 12px 20px;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .timer-bar .time { font-size: 32px; font-weight: 700; color: var(--primary); }
+  .timer-bar .progress { font-size: 14px; color: #999; }
+  .timer-bar .progress b { color: var(--text); }
+
+  .problem-card {
+    background: var(--card); border-radius: 20px; padding: 24px 20px;
+    margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .problem-number { font-size: 12px; color: #bbb; margin-bottom: 6px; }
+  .problem { font-size: 40px; font-weight: 700; text-align: center; margin: 12px 0 20px; letter-spacing: 3px; }
+  .input-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .input-row input {
+    width: 140px; height: 52px; font-size: 26px; text-align: center;
+    border: 3px solid var(--border); border-radius: 12px; outline: none;
+    font-weight: 600; color: var(--text); background: #fafaf7;
+  }
+  .input-row input:focus { border-color: var(--secondary); }
+  .input-row input.wrong-shake { border-color: var(--wrong); animation: shake 0.4s ease; }
+  .input-row input.correct-flash { border-color: var(--correct); background: #e6fff8; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+  }
+  .btn {
+    height: 52px; padding: 0 20px; font-size: 17px; font-weight: 600;
+    border: none; border-radius: 12px; cursor: pointer; transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-submit { background: var(--secondary); color: #fff; }
+  .btn-skip { background: #eee; color: #888; }
+  .feedback { text-align: center; margin-top: 14px; font-size: 17px; font-weight: 600; min-height: 24px; }
+  .feedback.correct { color: var(--correct); }
+  .feedback.wrong { color: var(--wrong); }
+
+  .result-card {
+    background: var(--card); border-radius: 20px; padding: 24px;
+    margin-bottom: 16px; box-shadow: var(--shadow); text-align: center;
+  }
+  .result-card .big-emoji { font-size: 56px; margin-bottom: 8px; }
+  .result-card .score { font-size: 48px; font-weight: 800; color: var(--primary); }
+  .result-card .detail { font-size: 14px; color: #888; margin: 8px 0 16px; display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+  .mistake-list { text-align: left; max-width: 360px; margin: 0 auto 16px; font-size: 14px; line-height: 2; }
+  .mistake-list .mistake { padding: 5px 10px; background: #fff5f5; border-radius: 8px; margin-bottom: 4px; }
+  .mistake-list .mistake .your { color: var(--wrong); text-decoration: line-through; }
+  .mistake-list .mistake .real { color: var(--correct); font-weight: 700; }
+  .btn-again { background: var(--primary); color: #fff; font-size: 18px; padding: 12px 32px; height: auto; }
+  .hidden { display: none !important; }
+
+  .name-card {
+    background: var(--card); border-radius: 20px; padding: 30px 24px;
+    text-align: center; box-shadow: var(--shadow);
+  }
+  .name-card h2 { font-size: 24px; color: var(--text); margin-bottom: 8px; }
+  .name-card p { color: #999; margin-bottom: 20px; font-size: 14px; }
+  .name-card input {
+    width: 200px; height: 50px; font-size: 22px; text-align: center;
+    border: 3px solid var(--border); border-radius: 12px; outline: none; margin-bottom: 16px;
+  }
+  .name-card input:focus { border-color: var(--secondary); }
+  .btn-start { background: var(--secondary); color: #fff; height: 50px; padding: 0 36px; font-size: 20px; }
+
+  .done-card {
+    background: #e6fff8; border-radius: 20px; padding: 24px;
+    text-align: center; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .done-card .emoji { font-size: 48px; }
+  .done-card h2 { color: var(--correct); margin: 8px 0; }
+  .done-card p { color: #666; font-size: 14px; }
+
+  .status-msg { text-align: center; font-size: 13px; color: #aaa; margin-top: 8px; }
+  .status-msg.error { color: var(--wrong); }
+  .status-msg.success { color: var(--correct); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🌟 口算天天练</h1>
+    <div class="stats">
+      <div class="stat streak"><div class="number" id="streak-count">🔥 0</div><div class="label">连续打卡</div></div>
+      <div class="stat"><div class="number" id="total-days">0</div><div class="label">累计天数</div></div>
+    </div>
+  </div>
+
+  <!-- 姓名输入 -->
+  <div class="name-card" id="name-card">
+    <h2>✏️ 先写下名字</h2>
+    <p>让爸爸妈妈知道是你做的哦～</p>
+    <input type="text" id="student-name" placeholder="你的名字" maxlength="10" autocomplete="off">
+    <br>
+    <button class="btn btn-start" id="btn-start">开始做题！</button>
+  </div>
+
+  <!-- 今日已完成 -->
+  <div class="done-card hidden" id="done-card">
+    <div class="emoji">🏆</div>
+    <h2>今天已经打卡啦！</h2>
+    <p id="done-detail">正确率 100%，用时 3:25</p>
+    <button class="btn btn-again" style="margin-top:12px" onclick="location.reload()">🔄 重新做一组</button>
+  </div>
+
+  <!-- 计时器 -->
+  <div class="timer-bar hidden" id="timer-bar">
+    <div class="time" id="timer">00:00</div>
+    <div class="progress">第 <b id="current-q">1</b> / <b>50</b> 题</div>
+  </div>
+
+  <!-- 做题区 -->
+  <div id="quiz-area" class="hidden">
+    <div class="problem-card">
+      <div class="problem-number" id="q-label">第 1 题</div>
+      <div class="problem" id="problem-text">12 + 34 = ?</div>
+      <div class="input-row">
+        <input type="number" id="answer-input" placeholder="?" autocomplete="off" inputmode="numeric">
+        <button class="btn btn-submit" id="btn-submit">确定</button>
+        <button class="btn btn-skip" id="btn-skip">跳过</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <!-- 结果区 -->
+  <div id="result-area" class="hidden">
+    <div class="result-card">
+      <div class="big-emoji" id="result-emoji">🎉</div>
+      <div class="score" id="result-score">50/50</div>
+      <div class="detail">
+        <span>⏱ <b id="result-time">3:25</b></span>
+        <span>✅ <b id="result-correct">50</b></span>
+        <span>❌ <b id="result-wrong">0</b></span>
+        <span>⏭ <b id="result-skipped">0</b></span>
+      </div>
+      <div class="mistake-list" id="mistake-list"></div>
+      <div class="status-msg" id="save-status">⏳ 正在保存...</div>
+      <button class="btn btn-again" onclick="location.reload()">🔄 再来一组</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 题目生成
+// ============================================================
+const TOTAL = 50;
+function randInt(min, max) { return Math.floor(Math.random()*(max-min+1))+min; }
+
+function generateProblems() {
+  const consolidate = [
+    () => { const a=randInt(2,9), b=randInt(2,9); return {q:`${a} × ${b} = ?`, a:a*b}; },
+    () => { const a=randInt(2,9), b=randInt(2,9); return {q:`${a*b} ÷ ${a} = ?`, a:b}; },
+    () => { const a=randInt(100,600), b=randInt(100,600); return {q:`${a} + ${b} = ?`, a:a+b}; },
+    () => { const a=randInt(300,900), b=randInt(100,a-50); return {q:`${a} - ${b} = ?`, a:a-b}; },
+    () => { const a=randInt(100,400), b=randInt(3,9); return {q:`${a} × ${b} = ?`, a:a*b}; },
+    () => { const b=randInt(3,9), c=randInt(10,50); return {q:`${b*c} ÷ ${b} = ?`, a:c}; },
+  ];
+  const bridge = [
+    () => { const a=randInt(1000,8000), b=randInt(500,5000); return {q:`${a} + ${b} = ?`, a:a+b}; },
+    () => { const a=randInt(3000,9000), b=randInt(500,a-100); return {q:`${a} - ${b} = ?`, a:a-b}; },
+    () => { const a=randInt(200,900), b=randInt(4,9); return {q:`${a} × ${b} = ?`, a:a*b}; },
+    () => { const b=randInt(3,9)*10, c=randInt(5,30); return {q:`${b*c} ÷ ${b} = ?`, a:c}; },
+    () => { const a=randInt(1,9)*100, b=randInt(2,9); return {q:`${a} × ${b} = ?`, a:a*b}; },
+  ];
+  const preview = [
+    () => { const a=randInt(100,300), b=randInt(11,30); return {q:`${a} × ${b} = ?`, a:a*b}; },
+    () => { const a=randInt(10,50), b=randInt(11,25); return {q:`${a} × ${b} = ?`, a:a*b}; },
+    () => { const b=randInt(11,25), c=randInt(4,20); return {q:`${b*c} ÷ ${b} = ?`, a:c}; },
+    () => { const b=randInt(11,30), c=randInt(5,15); return {q:`${b*c} ÷ ${b} = ?`, a:c}; },
+    () => { const a=randInt(10,50), b=randInt(3,9), c=randInt(10,50); return {q:`${a} + ${b} × ${c} = ?`, a:a+b*c}; },
+    () => { const a=randInt(5,15), b=randInt(20,60), c=randInt(2,4); return {q:`(${a} + ${b}) × ${c} = ?`, a:(a+b)*c}; },
+  ];
+  const pools = [
+    { list: consolidate, count: 20 },
+    { list: bridge, count: 15 },
+    { list: preview, count: 15 },
+  ];
+  const problems = [];
+  for (const pool of pools) {
+    for (let i=0; i<pool.count; i++) problems.push(pool.list[randInt(0,pool.list.length-1)]());
+  }
+  for (let i=problems.length-1; i>0; i--) {
+    const j=Math.floor(Math.random()*(i+1)); [problems[i],problems[j]]=[problems[j],problems[i]];
+  }
+  return problems;
+}
+
+// ============================================================
+// API 调用（Vercel 云函数）
+// ============================================================
+const API = '/api';
+
+async function checkToday(name) {
+  const r = await fetch(`${API}/check?name=${encodeURIComponent(name)}`);
+  return r.json();
+}
+
+async function saveRecord(record) {
+  const r = await fetch(`${API}/save`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record),
+  });
+  return r.json();
+}
+
+async function loadRecords(name) {
+  const r = await fetch(`${API}/records?name=${encodeURIComponent(name)}`);
+  return r.json();
+}
+
+// ============================================================
+// 全局状态
+// ============================================================
+let studentName = '';
+let problems = [], currentIndex = 0, correctCount = 0, wrongCount = 0, skippedCount = 0, mistakes = [];
+let timerSec = 0, timerInterval = null, finished = false;
+
+// ============================================================
+// DOM 引用
+// ============================================================
+const $ = id => document.getElementById(id);
+
+// ============================================================
+// 做题流程
+// ============================================================
+let $timerEl, $currentQ, $problemText, $answerInput, $feedback, $qLabel;
+let $quizArea, $resultArea, $btnSubmit, $btnSkip, $timerBar;
+
+function initDomRefs() {
+  $timerEl=$('timer'); $currentQ=$('current-q'); $problemText=$('problem-text');
+  $answerInput=$('answer-input'); $feedback=$('feedback'); $qLabel=$('q-label');
+  $quizArea=$('quiz-area'); $resultArea=$('result-area'); $btnSubmit=$('btn-submit');
+  $btnSkip=$('btn-skip'); $timerBar=$('timer-bar');
+
+  $btnSubmit.onclick=submitAnswer;
+  $btnSkip.onclick=skipProblem;
+  $answerInput.onkeydown=e=>{if(e.key==='Enter')submitAnswer()};
+}
+
+function startTimer() {
+  timerSec=0; updateTimer(); timerInterval=setInterval(updateTimer,1000);
+}
+function updateTimer() {
+  const m=Math.floor(timerSec/60), s=timerSec%60;
+  $timerEl.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  timerSec++;
+}
+function stopTimer() { clearInterval(timerInterval); timerSec--; }
+
+function renderProblem() {
+  if (finished) return;
+  const p=problems[currentIndex];
+  $problemText.textContent=p.q;
+  $qLabel.textContent=`第 ${currentIndex+1} 题`;
+  $currentQ.textContent=currentIndex+1;
+  $answerInput.value=''; $answerInput.className='';
+  $feedback.textContent=''; $feedback.className='feedback';
+  $answerInput.focus();
+}
+
+function submitAnswer() {
+  if (finished) return;
+  const raw=$answerInput.value.trim();
+  if (raw==='') { $answerInput.focus(); return; }
+  const userAnswer=parseInt(raw,10);
+  const correct=problems[currentIndex].a;
+  if (isNaN(userAnswer)) {
+    $answerInput.className='wrong-shake';
+    $feedback.textContent='请输入数字哦～'; $feedback.className='feedback wrong';
+    setTimeout(()=>{$answerInput.className='';},400);
+    return;
+  }
+  if (userAnswer===correct) {
+    correctCount++; $answerInput.className='correct-flash';
+    $feedback.textContent='✅ 太棒了！'; $feedback.className='feedback correct';
+  } else {
+    wrongCount++; mistakes.push({q:problems[currentIndex].q, your:userAnswer, real:correct});
+    $answerInput.className='wrong-shake';
+    $feedback.textContent=`❌ 正确答案是 ${correct}`; $feedback.className='feedback wrong';
+  }
+  advanceAfterDelay();
+}
+
+function skipProblem() {
+  if (finished) return;
+  skippedCount++; mistakes.push({q:problems[currentIndex].q, your:'跳过', real:problems[currentIndex].a});
+  $feedback.textContent=`⏭ 答案是 ${problems[currentIndex].a}`; $feedback.className='feedback wrong';
+  advanceAfterDelay();
+}
+
+function advanceAfterDelay() {
+  $btnSubmit.disabled=true; $btnSkip.disabled=true;
+  setTimeout(()=>{
+    $btnSubmit.disabled=false; $btnSkip.disabled=false;
+    currentIndex++;
+    if (currentIndex>=TOTAL) finishQuiz(); else renderProblem();
+  },800);
+}
+
+function finishQuiz() {
+  finished=true; stopTimer();
+  $quizArea.classList.add('hidden'); $timerBar.classList.add('hidden');
+  $resultArea.classList.remove('hidden');
+
+  const pct=Math.round((correctCount/TOTAL)*100);
+  let emoji='🌟';
+  if (pct===100) emoji='🏆'; else if (pct>=95) emoji='🎉';
+  else if (pct>=85) emoji='😊'; else if (pct>=70) emoji='💪'; else emoji='📚';
+
+  $('result-emoji').textContent=emoji;
+  $('result-score').textContent=`${correctCount}/${TOTAL}`;
+  const m=Math.floor(timerSec/60), s=timerSec%60;
+  $('result-time').textContent=`${m}:${String(s).padStart(2,'0')}`;
+  $('result-correct').textContent=correctCount;
+  $('result-wrong').textContent=wrongCount;
+  $('result-skipped').textContent=skippedCount;
+
+  $('mistake-list').innerHTML='';
+  if (mistakes.length>0) {
+    $('mistake-list').innerHTML='<div style="font-weight:700;margin-bottom:8px">📝 需要复习的题：</div>'+
+      mistakes.map(m=>{
+        const yd=m.your==='跳过'?`<span class="your">跳过</span>`:`<span class="your">${m.your}</span>`;
+        return `<div class="mistake">${m.q.replace(' = ?','')} = ${yd} → <span class="real">${m.real}</span></div>`;
+      }).join('');
+  }
+
+  // 保存到云端
+  const statusEl = $('save-status');
+  statusEl.textContent = '⏳ 正在保存...';
+  saveRecord({
+    student_name: studentName,
+    correct: correctCount,
+    total: TOTAL,
+    time_sec: timerSec,
+    mistakes: mistakes,
+  }).then(result => {
+    if (result.success) {
+      statusEl.textContent = '✅ 成绩已同步，爸爸妈妈可以看到啦！';
+      statusEl.className = 'status-msg success';
+    } else {
+      statusEl.textContent = '⚠️ 保存失败，请检查网络';
+      statusEl.className = 'status-msg error';
+    }
+  }).catch(() => {
+    statusEl.textContent = '⚠️ 网络开小差，成绩暂未同步';
+    statusEl.className = 'status-msg error';
+  });
+}
+
+// ============================================================
+// 开始
+// ============================================================
+async function startQuiz() {
+  studentName = $('student-name').value.trim();
+  if (!studentName) { $('student-name').focus(); $('student-name').style.borderColor='var(--wrong)'; return; }
+
+  $('name-card').classList.add('hidden');
+
+  // 检查今日是否已完成
+  try {
+    const checkResult = await checkToday(studentName);
+    if (checkResult.done) {
+      const r = checkResult.record;
+      const pct = Math.round(r.correct/r.total*100);
+      const m = Math.floor(r.time_sec/60), s = r.time_sec%60;
+      $('done-detail').textContent = `正确率 ${pct}%，用时 ${m}:${String(s).padStart(2,'0')}`;
+      $('done-card').classList.remove('hidden');
+      return;
+    }
+  } catch(e) { /* 网络问题，直接开始 */ }
+
+  // 加载统计数据
+  try {
+    const data = await loadRecords(studentName);
+    const records = data.records || [];
+    $('total-days').textContent = records.length;
+
+    // 算连续打卡
+    let streak = 0;
+    const today = new Date();
+    const dateSet = new Set(records.map(r => r.practice_date));
+    for (let i = 0; i < 365; i++) {
+      const key = today.toISOString().split('T')[0];
+      if (dateSet.has(key)) { streak++; today.setDate(today.getDate()-1); }
+      else if (i === 0) { today.setDate(today.getDate()-1); }
+      else break;
+    }
+    $('streak-count').textContent = `🔥 ${streak}`;
+  } catch(e) { /* ignore */ }
+
+  // 初始化
+  initDomRefs();
+  problems=generateProblems();
+  currentIndex=0; correctCount=0; wrongCount=0; skippedCount=0; mistakes=[]; finished=false;
+
+  $timerBar.classList.remove('hidden');
+  $quizArea.classList.remove('hidden');
+  renderProblem();
+  startTimer();
+  $answerInput.focus();
+}
+
+// ============================================================
+// 事件绑定
+// ============================================================
+$('btn-start').addEventListener('click', startQuiz);
+$('student-name').addEventListener('keydown', e => { if (e.key==='Enter') startQuiz(); });
+
+// URL 参数预填名字
+const params = new URLSearchParams(window.location.search);
+const nameFromUrl = params.get('name');
+if (nameFromUrl) $('student-name').value = nameFromUrl;
+</script>
+</body>
+</html>
